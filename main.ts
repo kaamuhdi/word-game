@@ -29,7 +29,15 @@ const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 // The grader gives each run a fresh /output, but a local re-run reuses one: empty it
 // first so stale files from an earlier run can never leak into the hand-in.
-if (existsSync(out)) rmSync(out, { recursive: true, force: true });
+// NOTE: only the entries INSIDE out are ever removed — never out itself. On the
+// grader /output is a mount point owned by root, not by this program's user, so
+// removing /output itself fails with EACCES and the run exits 1.
+function clearTree(path: string) {
+  if (existsSync(path)) rmSync(path, { recursive: true, force: true });
+}
+clearTree(join(out, 'game'));
+clearTree(join(out, 'screenshots'));
+clearTree(join(out, 'dossier.json'));
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
